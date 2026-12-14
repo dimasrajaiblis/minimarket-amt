@@ -1,10 +1,77 @@
 <?php
+
 namespace App\Controllers;
-class Reports extends BaseController {
- public function index(){
-  $db=db_connect();$from=$this->request->getGet('from')?:date('Y-m-01');$to=$this->request->getGet('to')?:date('Y-m-d');
-  $sales=$db->table('sales')->where('DATE(created_at) >=',$from)->where('DATE(created_at) <=',$to)->orderBy('created_at','DESC')->get()->getResultArray();
-  $ids=array_column($sales,'id');$items=[];if($ids)$items=$db->table('sale_items')->select('SUM(subtotal) AS omzet, SUM(capital_price * qty) AS modal')->whereIn('sale_id',$ids)->get()->getRowArray();
-  return view('reports/index',['sales'=>$sales,'from'=>$from,'to'=>$to,'omzet'=>$items['omzet']??0,'modal'=>$items['modal']??0,'profit'=>($items['omzet']??0)-($items['modal']??0)]);
- }
+
+use DateTime;
+
+class Reports extends BaseController
+{
+    public function index()
+    {
+        $today = date('Y-m-d');
+        $firstDay = date('Y-m-01');
+
+        $from = $this->request->getGet('from') ?: $firstDay;
+        $to = $this->request->getGet('to') ?: $today;
+
+        // Validasi format tanggal.
+        $fromDate = DateTime::createFromFormat('!Y-m-d', $from);
+        $toDate = DateTime::createFromFormat('!Y-m-d', $to);
+
+        if (
+            !$fromDate ||
+            !$toDate ||
+            $fromDate->format('Y-m-d') !== $from ||
+            $toDate->format('Y-m-d') !== $to
+        ) {
+            return redirect()->to('/reports')
+                ->with('error', 'Format tanggal laporan tidak valid.');
+        }
+
+        if ($from > $to) {
+            return redirect()->to('/reports')
+                ->with('error', 'Tanggal awal tidak boleh melewati tanggal akhir.');
+        }
+
+        $db = db_connect();
+
+        // Ambil transaksi beserta modal dan keuntungan per invoice.
+        $sales = $db->table('sales s')
+            ->select('
+                s.id,
+                s.invoice,
+                s.created_at,
+                s.total,
+                COALESCE(SUM(si.capital_price * si.qty), 0) AS modal,
+                s.total - COALESCE(SUM(si.capital_price * si.qty), 0) AS profit
+            ')
+            ->join('sale_items si', 'si.sale_id = s.id', 'left')
+            ->where('s.created_at >=', $from . ' 00:00:00')
+            ->where('s.created_at <=', $to . ' 23:59:59')
+            ->groupBy('s.id, s.invoice, s.created_at, s.total')
+            ->orderBy('s.created_at', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        // Hitung ringkasan laporan.
+        $omzet = 0;
+        $modal = 0;
+        $profit = 0;
+
+        foreach ($sales as $sale) {
+            $omzet += (float) $sale['total'];
+            $modal += (float) $sale['modal'];
+            $profit += (float) $sale['profit'];
+        }
+
+        return view('reports/index', [
+            'sales' => $sales,
+            'from' => $from,
+            'to' => $to,
+            'omzet' => $omzet,
+            'modal' => $modal,
+            'profit' => $profit,
+            'totalTransactions' => count($sales),
+        ]);
+    }
 }
