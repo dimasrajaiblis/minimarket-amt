@@ -1,0 +1,19 @@
+{
+  "name": "amt/minimarket-amt",
+  "description": "Aplikasi Manajemen Minimarket - Jobsheet 5 PT Aksara Media Teknologi",
+  "type": "project",
+  "require": {
+    "php": "^8.1",
+    "codeigniter4/framework": "^4.6"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    }
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "preferred-install": "dist",
+    "sort-packages": true
+  }
+}

@@ -1,0 +1,12 @@
+<?php
+namespace App\Database\Migrations;
+use CodeIgniter\Database\Migration;
+class CreateMinimarketTables extends Migration {
+ public function up(){
+  $this->forge->addField(['id'=>['type'=>'INT','constraint'=>11,'unsigned'=>true,'auto_increment'=>true],'name'=>['type'=>'VARCHAR','constraint'=>120],'email'=>['type'=>'VARCHAR','constraint'=>190,'unique'=>true],'password'=>['type'=>'VARCHAR','constraint'=>255],'role'=>['type'=>'ENUM','constraint'=>['owner','employee'],'default'=>'employee'],'created_at'=>['type'=>'DATETIME','null'=>true],'updated_at'=>['type'=>'DATETIME','null'=>true]]);$this->forge->addKey('id',true);$this->forge->createTable('users');
+  $this->forge->addField(['id'=>['type'=>'INT','unsigned'=>true,'auto_increment'=>true],'code'=>['type'=>'VARCHAR','constraint'=>50,'unique'=>true],'name'=>['type'=>'VARCHAR','constraint'=>150],'stock'=>['type'=>'INT','default'=>0],'expired_at'=>['type'=>'DATE','null'=>true],'selling_price'=>['type'=>'DECIMAL','constraint'=>'12,2'],'capital_price'=>['type'=>'DECIMAL','constraint'=>'12,2'],'created_at'=>['type'=>'DATETIME','null'=>true],'updated_at'=>['type'=>'DATETIME','null'=>true]]);$this->forge->addKey('id',true);$this->forge->createTable('products');
+  $this->forge->addField(['id'=>['type'=>'INT','unsigned'=>true,'auto_increment'=>true],'invoice'=>['type'=>'VARCHAR','constraint'=>60,'unique'=>true],'user_id'=>['type'=>'INT','unsigned'=>true],'total'=>['type'=>'DECIMAL','constraint'=>'14,2'],'created_at'=>['type'=>'DATETIME']]);$this->forge->addKey('id',true);$this->forge->addForeignKey('user_id','users','id','RESTRICT','CASCADE');$this->forge->createTable('sales');
+  $this->forge->addField(['id'=>['type'=>'INT','unsigned'=>true,'auto_increment'=>true],'sale_id'=>['type'=>'INT','unsigned'=>true],'product_id'=>['type'=>'INT','unsigned'=>true],'product_name'=>['type'=>'VARCHAR','constraint'=>150],'qty'=>['type'=>'INT'],'price'=>['type'=>'DECIMAL','constraint'=>'12,2'],'capital_price'=>['type'=>'DECIMAL','constraint'=>'12,2'],'subtotal'=>['type'=>'DECIMAL','constraint'=>'14,2']]);$this->forge->addKey('id',true);$this->forge->addForeignKey('sale_id','sales','id','CASCADE','CASCADE');$this->forge->addForeignKey('product_id','products','id','RESTRICT','CASCADE');$this->forge->createTable('sale_items');
+ }
+ public function down(){foreach(['sale_items','sales','products','users'] as $t)$this->forge->dropTable($t,true);}
+}
